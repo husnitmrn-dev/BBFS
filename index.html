@@ -15,6 +15,10 @@
         .filter-card { margin-top:16px; padding:13px; background:#fff7ed; border:1px solid #fdba74; border-radius:8px; }
         .filter-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
         .filter-grid textarea { min-height:54px; }
+        .komposisi-card { margin-top:16px; padding:13px; background:#ecfdf5; border:1px solid #86efac; border-radius:8px; }
+        .komposisi-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+        .komposisi-grid select { width:100%; padding:9px; border:1px solid #86a98f; border-radius:6px; background:#fff; font-weight:600; }
+        .komposisi-grid small { display:block; margin-top:4px; color:#166534; font-size:11px; }
         .filter-karakter { display:flex; gap:12px; flex-wrap:wrap; margin-top:10px; }
         .filter-karakter label { display:flex; align-items:center; gap:4px; margin:0; cursor:pointer; font-weight:600; }
         label { display:block; margin-bottom:6px; font-size:13px; font-weight:700; color:#334155; }
@@ -40,10 +44,18 @@
 </head>
 <body>
     <main class="container">
-        <h1>Form BBFS — Hasil Unik</h1>
+        <h1>Form BBFS New — Hasil Unik</h1>
         <p class="subtitle">Masukkan angka BBFS per kolom. Hasil sama otomatis dibuang; bagian Dobel berisi nomor dengan digit kembar, misalnya 0114.</p>
 
         <section id="daftarInput"></section>
+        <section class="komposisi-card">
+            <label style="color:#166534;">KOMPOSISI DIGIT ANGKA MAIN</label>
+            <div class="komposisi-grid">
+                <div><label for="komposisi4D">4D</label><select id="komposisi4D" data-panjang="4"></select><small id="keterangan4D"></small></div>
+                <div><label for="komposisi3D">3D</label><select id="komposisi3D" data-panjang="3"></select><small id="keterangan3D"></small></div>
+                <div><label for="komposisi2D">2D</label><select id="komposisi2D" data-panjang="2"></select><small id="keterangan2D"></small></div>
+            </div>
+        </section>
         <section class="filter-card">
             <label style="color:#c2410c;">FILTER ANGKA MATI</label>
             <div class="filter-grid">
@@ -53,11 +65,10 @@
             </div>
             <div style="margin-top:10px;">
                 <label for="matiTidakUrut" style="color:#9a3412;">ANGKA MATI TIDAK SESUAI URUTAN (2D / 3D / 4D / 5D / 6D / 7D)</label>
-                <textarea id="matiTidakUrut" placeholder="Contoh: 0578, 01234, 0123456&#10;2-4 digit: semua susunannya mati; pola 2-3 digit juga mematikan hasil lebih panjang yang memuat semua digitnya.&#10;5-7 digit: jadi pool, semua hasil unik yang digitnya ada di dalam pool ikut mati. Dobel tidak ikut mati."></textarea>
+                <textarea id="matiTidakUrut" placeholder="Contoh: 0578, 1135, 1335, 01234&#10;2-4 digit: semua susunannya mati; pola 2-3 digit juga mematikan hasil lebih panjang yang memuat semua digitnya.&#10;5-7 digit: jadi pool, semua hasil unik yang digitnya ada di dalam pool ikut mati."></textarea>
             </div>
             <div class="filter-karakter">
                 <div style="width:100%;margin-bottom:6px;"><strong style="color:#9a3412;">Buang berdasarkan jumlah karakter unik:</strong></div>
-                <small style="display:block;width:100%;color:#9a3412;">Filter 2D juga berlaku pada 2 digit terakhir hasil 3D dan 4D.</small>
                 <div style="display:flex;gap:20px;flex-wrap:wrap;">
                     <div>
                         <div style="font-weight:600;margin-bottom:4px;">4D</div>
@@ -79,6 +90,20 @@
                     </div>
                 </div>
             </div>
+        </section>
+        <section class="filter-card" style="background:#f0fdf4;border-color:#86efac;">
+            <label style="color:#166534;">FILTER CARI HASIL TIDAK BERURUTAN</label>
+            <div class="filter-grid">
+                <div><label for="cari4D">4D</label><textarea id="cari4D" placeholder="Contoh: 0096"></textarea></div>
+                <div><label for="cari3D">3D</label><textarea id="cari3D" placeholder="Contoh: 096"></textarea></div>
+                <div><label for="cari2D">2D</label><textarea id="cari2D" placeholder="Contoh: 96"></textarea></div>
+            </div>
+            <small style="display:block;margin-top:8px;color:#166534;">Urutan digit diabaikan. Contoh 0096 akan mencari semua susunan digit 0, 0, 9, 6.</small>
+        </section>
+        <section class="filter-card" style="background:#eff6ff;border-color:#93c5fd;">
+            <label for="nomorPrioritas" style="color:#1e40af;">NOMOR PRIORITAS (TETAP DIMASUKKAN)</label>
+            <textarea id="nomorPrioritas" placeholder="Masukkan nomor 2D, 3D, atau 4D, contoh: 96, 096, 0096"></textarea>
+            <small style="display:block;margin-top:8px;color:#1e40af;">Nomor valid akan tetap muncul di keluaran sesuai panjangnya, meski tidak ada di BBFS atau terbuang oleh filter lain. Filter angka mati tidak berurutan tetap berlaku. Ini hanya mengatur daftar keluaran dan tidak menjamin hasil undian.</small>
         </section>
         <div class="actions">
             <button type="button" class="secondary" onclick="tambahInput()">+ Tambah BBFS</button>
@@ -158,8 +183,6 @@
             const filter={d4:new Set(),d3:new Set(),d2:new Set(), pool:[] };
             ambilAngka(document.getElementById('matiTidakUrut').value)
                 .forEach(angka=>{
-                    // hanya angka dengan digit unik
-                    if(new Set(angka).size!==angka.length) return;
                     if(angka.length>=2 && angka.length<=4){
                         filter['d'+angka.length].add(kunciTanpaUrutan(angka));
                     } else if(angka.length>=5 && angka.length<=10){
@@ -172,12 +195,9 @@
 
         function terapkanFilterTidakUrut(daftar,panjang,filterTidakUrut){
             return daftar.filter(nomor=>{
-                // Filter ini hanya berlaku untuk hasil tanpa digit dobel.
-                if(new Set(nomor).size!==nomor.length) return true;
-                
                 const kunci=kunciTanpaUrutan(panjang===2 ? nomor.slice(-2) : nomor);
                 
-                // cek exact match 2D/3D/4D
+                // Exact match 2D/3D/4D tetap berlaku untuk angka dengan digit kembar.
                 if(panjang===4 && filterTidakUrut.d4.has(kunci)) return false;
                 if(panjang===3 && filterTidakUrut.d3.has(kunci)) return false;
                 if(panjang===2 && filterTidakUrut.d2.has(kunci)) return false;
@@ -186,6 +206,9 @@
                         if(mengandungDigitTidakBerurutan(nomor,pola)) return false;
                     }
                 }
+
+                // Filter pool hanya berlaku untuk hasil tanpa digit dobel.
+                if(new Set(nomor).size!==nomor.length) return true;
 
                 // cek pool 5-7 angka (dan sampai 10): jika semua digit nomor ada di dalam salah satu pool, mati
                 if(filterTidakUrut.pool.length>0){
@@ -205,37 +228,135 @@
             return new Set(nomor).size;
         }
 
-        function terapkanFilterJumlahKarakter(daftar,jumlahDibuang,panjangAkhiran=0){
+        function terapkanFilterJumlahKarakter(daftar,jumlahDibuang,panjang){
             return daftar.filter(nomor=>{
-                const nilai=panjangAkhiran ? nomor.slice(-panjangAkhiran) : nomor;
-                return !jumlahDibuang.has(jumlahKarakterUnik(nilai));
+                const nomorYangDicek=panjang===2 ? nomor.slice(-2) : nomor;
+                return !jumlahDibuang.has(jumlahKarakterUnik(nomorYangDicek));
             });
         }
 
-        function buatKombinasiBBFS(digitBBFS, panjang){
-            const digit=Array.from(new Set(digitBBFS));
-            const hasil=[];
-            function susun(sementara){
-                if(sementara.length===panjang) { hasil.push(sementara); return; }
-                digit.forEach(angka=>susun(sementara+angka));
+        function buang4DKembarBelakang(daftar){
+            return daftar.filter(nomor=>nomor.length===4 && nomor[2]!==nomor[3]);
+        }
+
+        function buang3DKembarBelakang(daftar){
+            return daftar.filter(nomor=>nomor.length===3 && nomor[1]!==nomor[2]);
+        }
+
+        function ambilFilterCari(){
+            return {
+                d4:new Set(ambilAngka(document.getElementById('cari4D').value).filter(angka=>angka.length===4).map(kunciTanpaUrutan)),
+                d3:new Set(ambilAngka(document.getElementById('cari3D').value).filter(angka=>angka.length===3).map(kunciTanpaUrutan)),
+                d2:new Set(ambilAngka(document.getElementById('cari2D').value).filter(angka=>angka.length===2).map(kunciTanpaUrutan))
+            };
+        }
+
+        function terapkanFilterCari(daftar,panjang,filterCari){
+            const kunciCari=filterCari['d'+panjang];
+            if(kunciCari.size===0) return daftar;
+            return daftar.filter(nomor=>kunciCari.has(kunciTanpaUrutan(panjang===2 ? nomor.slice(-2) : nomor)));
+        }
+
+        function tambahkanNomorPrioritas(hasil,daftarNomor,filterTidakUrut,digitAm1,hanyaAm1){
+            const valid=new Set(daftarNomor.filter(nomor=>nomor.length>=2 && nomor.length<=4));
+            let jumlahDitambahkan=0;
+            valid.forEach(nomor=>{
+                if(terapkanFilterTidakUrut([nomor],nomor.length,filterTidakUrut).length===0) return;
+                if(hanyaAm1 && nomor.length>=2 && nomor.length<=3 && !nomor.split('').every(digit=>digitAm1.has(digit))) return;
+                const tujuan=hasil['d'+nomor.length];
+                if(tujuan.hasil.includes(nomor) || tujuan.duplikat.includes(nomor)) return;
+                (/(\d).*\1/.test(nomor) ? tujuan.duplikat : tujuan.hasil).push(nomor);
+                jumlahDitambahkan++;
+            });
+            return jumlahDitambahkan;
+        }
+
+        function saringHanyaDigitAm1(hasil, daftarBBFS){
+            const digitAm1=new Set(daftarBBFS.filter(item=>item.sumber===1).flatMap(item=>item.angka.split('')));
+            for(const nama of ['hasil','duplikat']){
+                hasil[nama]=hasil[nama].filter(nomor=>nomor.split('').every(digit=>digitAm1.has(digit)));
             }
-            if(digit.length) susun('');
             return hasil;
         }
 
-        function gabungkanHasilBBFS(daftarBBFS, panjang){
+        function siapkanKomposisi(){
+            document.querySelectorAll('[data-panjang]').forEach(select=>{
+                const panjang=parseInt(select.dataset.panjang,10);
+                for(let sumber1=0;sumber1<=panjang;sumber1++){
+                    const sumber2=panjang-sumber1;
+                    const opsi=document.createElement('option');
+                    opsi.value=sumber1;
+                    opsi.textContent=sumber1+' digit AM1 + '+sumber2+' digit AM2';
+                    select.appendChild(opsi);
+                }
+                select.value=panjang===4 ? '3' : panjang===3 ? '3' : '2';
+                const perbaruiKeterangan=()=>{
+                    const sumber1=parseInt(select.value,10);
+                    document.getElementById('keterangan'+panjang+'D').textContent='AM1: '+sumber1+' digit · AM2: '+(panjang-sumber1)+' digit';
+                };
+                select.addEventListener('change',perbaruiKeterangan);
+                perbaruiKeterangan();
+            });
+
+            const komposisi4D=document.getElementById('komposisi4D');
+            komposisi4D.addEventListener('change',()=>{
+                sinkronkanKomposisiAm();
+            });
+        }
+
+        function sinkronkanKomposisiAm(){
+            const komposisi4D=document.getElementById('komposisi4D');
+            if(parseInt(komposisi4D.value,10)===3){
+                ['3','2'].forEach(panjang=>{
+                    const select=document.getElementById('komposisi'+panjang+'D');
+                    select.value=panjang;
+                    document.getElementById('keterangan'+panjang+'D').textContent='AM1: '+panjang+' digit · AM2: 0 digit';
+                });
+            }
+        }
+
+        function ambilKomposisi(id,panjang){
+            const nilai=parseInt(document.getElementById(id).value,10);
+            return {sumber1:Number.isNaN(nilai) ? panjang : nilai,sumber2:panjang-(Number.isNaN(nilai) ? panjang : nilai)};
+        }
+
+        function buatKombinasiBBFS(daftarBBFS, panjang, komposisi){
+            const digitSumber1=Array.from(new Set(daftarBBFS.filter(item=>item.sumber===1).flatMap(item=>item.angka.split('')))).reverse();
+            const digitSumber2=Array.from(new Set(daftarBBFS.filter(item=>item.sumber===2).flatMap(item=>item.angka.split(''))));
+            const hasil=[];
+            if(panjang===4 && komposisi.sumber1===3 && komposisi.sumber2===1){
+                digitSumber2.forEach(angkaAs=>{
+                    digitSumber1.forEach(angka1=>{
+                        digitSumber1.forEach(angka2=>{
+                            digitSumber1.forEach(angka3=>{
+                                hasil.push(angkaAs+angka1+angka2+angka3);
+                            });
+                        });
+                    });
+                });
+                return hasil;
+            }
+            function susun(sementara,sisaSumber1,sisaSumber2){
+                if(sementara.length===panjang) { hasil.push(sementara); return; }
+                if(sisaSumber1>0) digitSumber1.forEach(angka=>susun(sementara+angka,sisaSumber1-1,sisaSumber2));
+                if(sisaSumber2>0) digitSumber2.forEach(angka=>susun(sementara+angka,sisaSumber1,sisaSumber2-1));
+            }
+            if(digitSumber1.length || digitSumber2.length) susun('',komposisi.sumber1,komposisi.sumber2);
+            return hasil;
+        }
+
+        function gabungkanHasilBBFS(daftarBBFS, panjang, komposisi){
             const unik=new Set();
             const dobel=new Set();
-            daftarBBFS.forEach(({angka})=>{
-                buatKombinasiBBFS(angka,panjang).forEach(nomor=>{
-                    if(/(.).*\1/.test(nomor)) dobel.add(nomor);
-                    else unik.add(nomor);
-                });
+            buatKombinasiBBFS(daftarBBFS,panjang,komposisi).forEach(nomor=>{
+                if(/(.).*\1/.test(nomor)) dobel.add(nomor);
+                else unik.add(nomor);
             });
             return {hasil:Array.from(unik),duplikat:Array.from(dobel)};
         }
 
         function prosesBBFS(){
+            sinkronkanKomposisiAm();
             const daftarBBFS=[];
             let totalInput=0;
 
@@ -246,9 +367,15 @@
                 });
             });
 
-            const hasil4D=gabungkanHasilBBFS(daftarBBFS,4);
-            const hasil3D=gabungkanHasilBBFS(daftarBBFS,3);
-            const hasil2D=gabungkanHasilBBFS(daftarBBFS,2);
+            const hasil4D=gabungkanHasilBBFS(daftarBBFS,4,ambilKomposisi('komposisi4D',4));
+            const hasil3D=gabungkanHasilBBFS(daftarBBFS,3,ambilKomposisi('komposisi3D',3));
+            const hasil2D=gabungkanHasilBBFS(daftarBBFS,2,ambilKomposisi('komposisi2D',2));
+            const hanyaAm1=parseInt(document.getElementById('komposisi4D').value,10)===3;
+            const digitAm1=new Set(daftarBBFS.filter(item=>item.sumber===1).flatMap(item=>item.angka.split('')));
+            if(hanyaAm1){
+                saringHanyaDigitAm1(hasil3D,daftarBBFS);
+                saringHanyaDigitAm1(hasil2D,daftarBBFS);
+            }
             const filterMati={d4:ambilFilter('mati4D',4),d3:ambilFilter('mati3D',3),d2:ambilFilter('mati2D',2)};
             const filterTidakUrut=ambilFilterTidakUrut();
             const filterKarakter4D=new Set(Array.from(document.querySelectorAll('.filter-karakter-4d:checked')).map(input=>parseInt(input.value,10)));
@@ -264,22 +391,44 @@
             const totalSetelahFilterMati=hasil4D.hasil.length+hasil4D.duplikat.length+hasil3D.hasil.length+hasil3D.duplikat.length+hasil2D.hasil.length+hasil2D.duplikat.length;
             const jumlahDibuangMati=totalSebelumFilter-totalSetelahFilterMati;
             hasil4D.hasil=terapkanFilterTidakUrut(hasil4D.hasil,4,filterTidakUrut);
+            hasil4D.duplikat=terapkanFilterTidakUrut(hasil4D.duplikat,4,filterTidakUrut);
             hasil3D.hasil=terapkanFilterTidakUrut(hasil3D.hasil,3,filterTidakUrut);
+            hasil3D.duplikat=terapkanFilterTidakUrut(hasil3D.duplikat,3,filterTidakUrut);
             hasil2D.hasil=terapkanFilterTidakUrut(hasil2D.hasil,2,filterTidakUrut);
-            // dobel tetap tidak ikut filter tidak urut sesuai aturan awal
+            hasil2D.duplikat=terapkanFilterTidakUrut(hasil2D.duplikat,2,filterTidakUrut);
             const totalSetelahFilterTidakUrut=hasil4D.hasil.length+hasil4D.duplikat.length+hasil3D.hasil.length+hasil3D.duplikat.length+hasil2D.hasil.length+hasil2D.duplikat.length;
             const jumlahDibuangTidakUrut=totalSetelahFilterMati-totalSetelahFilterTidakUrut;
-            hasil4D.hasil=terapkanFilterJumlahKarakter(hasil4D.hasil,filterKarakter2D,2);
             hasil4D.hasil=terapkanFilterJumlahKarakter(hasil4D.hasil,filterKarakter4D);
-            hasil4D.duplikat=terapkanFilterJumlahKarakter(hasil4D.duplikat,filterKarakter2D,2);
             hasil4D.duplikat=terapkanFilterJumlahKarakter(hasil4D.duplikat,filterKarakter4D);
-            hasil3D.hasil=terapkanFilterJumlahKarakter(hasil3D.hasil,filterKarakter2D,2);
+            hasil4D.hasil=buang4DKembarBelakang(hasil4D.hasil);
+            hasil4D.duplikat=buang4DKembarBelakang(hasil4D.duplikat);
+            hasil3D.hasil=buang3DKembarBelakang(hasil3D.hasil);
+            hasil3D.duplikat=buang3DKembarBelakang(hasil3D.duplikat);
             hasil3D.hasil=terapkanFilterJumlahKarakter(hasil3D.hasil,filterKarakter3D);
-            hasil3D.duplikat=terapkanFilterJumlahKarakter(hasil3D.duplikat,filterKarakter2D,2);
             hasil3D.duplikat=terapkanFilterJumlahKarakter(hasil3D.duplikat,filterKarakter3D);
-            hasil2D.hasil=terapkanFilterJumlahKarakter(hasil2D.hasil,filterKarakter2D);
-            hasil2D.duplikat=terapkanFilterJumlahKarakter(hasil2D.duplikat,filterKarakter2D);
+            hasil3D.hasil=buang3DKembarBelakang(hasil3D.hasil);
+            hasil3D.duplikat=buang3DKembarBelakang(hasil3D.duplikat);
+            hasil2D.hasil=terapkanFilterJumlahKarakter(hasil2D.hasil,filterKarakter2D,2);
+            hasil2D.duplikat=terapkanFilterJumlahKarakter(hasil2D.duplikat,filterKarakter2D,2);
             const jumlahDibuangKarakter=totalSetelahFilterTidakUrut-(hasil4D.hasil.length+hasil4D.duplikat.length+hasil3D.hasil.length+hasil3D.duplikat.length+hasil2D.hasil.length+hasil2D.duplikat.length);
+            const filterCari=ambilFilterCari();
+            hasil4D.hasil=terapkanFilterCari(hasil4D.hasil,4,filterCari);
+            hasil4D.duplikat=terapkanFilterCari(hasil4D.duplikat,4,filterCari);
+            hasil3D.hasil=terapkanFilterCari(hasil3D.hasil,3,filterCari);
+            hasil3D.duplikat=terapkanFilterCari(hasil3D.duplikat,3,filterCari);
+            hasil2D.hasil=terapkanFilterCari(hasil2D.hasil,2,filterCari);
+            hasil2D.duplikat=terapkanFilterCari(hasil2D.duplikat,2,filterCari);
+            const jumlahPrioritas=tambahkanNomorPrioritas(
+                {d4:hasil4D,d3:hasil3D,d2:hasil2D},
+                ambilAngka(document.getElementById('nomorPrioritas').value),
+                filterTidakUrut,
+                digitAm1,
+                hanyaAm1
+            );
+            hasil4D.hasil=buang4DKembarBelakang(hasil4D.hasil);
+            hasil4D.duplikat=buang4DKembarBelakang(hasil4D.duplikat);
+            hasil2D.hasil=terapkanFilterJumlahKarakter(hasil2D.hasil,filterKarakter2D,2);
+            hasil2D.duplikat=terapkanFilterJumlahKarakter(hasil2D.duplikat,filterKarakter2D,2);
             const output4D=document.getElementById('hasil4D');
             const output3D=document.getElementById('hasil3D');
             const output4DDobel=document.getElementById('hasil4DDobel');
@@ -299,7 +448,7 @@
             output2D.classList.toggle('empty',hasil2D.hasil.length===0);
             output2DDobel.classList.toggle('empty',hasil2D.duplikat.length===0);
             const totalDuplikat=hasil4D.duplikat.length+hasil3D.duplikat.length+hasil2D.duplikat.length;
-            document.getElementById('ringkasan').innerHTML='Input BBFS: <strong>'+totalInput+'</strong> · 4D unik: <strong>'+hasil4D.hasil.length+'</strong> · 3D unik: <strong>'+hasil3D.hasil.length+'</strong> · 2D unik: <strong>'+hasil2D.hasil.length+'</strong> · 4D dobel: <strong>'+hasil4D.duplikat.length+'</strong> · 3D dobel: <strong>'+hasil3D.duplikat.length+'</strong> · 2D dobel: <strong>'+hasil2D.duplikat.length+'</strong> · Dibuang filter mati: <strong>'+jumlahDibuangMati+'</strong> · Dibuang tidak sesuai urutan: <strong>'+jumlahDibuangTidakUrut+'</strong> · Dibuang jumlah karakter: <strong>'+jumlahDibuangKarakter+'</strong> (total dobel: <strong>'+totalDuplikat+'</strong>)';
+            document.getElementById('ringkasan').innerHTML='Input BBFS: <strong>'+totalInput+'</strong> · 4D unik: <strong>'+hasil4D.hasil.length+'</strong> · 3D unik: <strong>'+hasil3D.hasil.length+'</strong> · 2D unik: <strong>'+hasil2D.hasil.length+'</strong> · 4D dobel: <strong>'+hasil4D.duplikat.length+'</strong> · 3D dobel: <strong>'+hasil3D.duplikat.length+'</strong> · 2D dobel: <strong>'+hasil2D.duplikat.length+'</strong> · Nomor prioritas ditambahkan: <strong>'+jumlahPrioritas+'</strong> · Dibuang filter mati: <strong>'+jumlahDibuangMati+'</strong> · Dibuang tidak sesuai urutan: <strong>'+jumlahDibuangTidakUrut+'</strong> · Dibuang jumlah karakter: <strong>'+jumlahDibuangKarakter+'</strong> (total dobel: <strong>'+totalDuplikat+'</strong>)';
             document.getElementById('hasilSeksi').style.display='block';
         }
 
@@ -314,6 +463,8 @@
             });
         }
 
+        siapkanKomposisi();
+        tambahInput();
         tambahInput();
     </script>
 </body>
